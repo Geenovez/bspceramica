@@ -83,14 +83,14 @@ export function createCeramicMug(state, colors) {
     ctx.fillStyle='rgba(255,245,225,.32)';ctx.fillText(state.text.trim(),512,136,930);
     ctx.fillStyle='rgba(61,46,34,.76)';ctx.fillText(state.text.trim(),512,128,930);
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-    const width={Pequeno:.72,'Médio':1.02,Grande:1.30}[state.textSize];
-    const height={Pequeno:.20,'Médio':.27,Grande:.34}[state.textSize];
+    const width={'Muito pequeno':.52,Pequeno:.72,'Médio':1.02,Grande:1.30,'Muito grande':1.55}[state.textSize];
+    const height={'Muito pequeno':.15,Pequeno:.20,'Médio':.27,Grande:.34,'Muito grande':.40}[state.textSize];
     const angle=width/1.055;
     const geometry=new THREE.CylinderGeometry(1.058,1.058,height,72,1,true,-angle/2,angle);
     const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-1});
     const label=new THREE.Mesh(geometry,material);
     label.position.y={Superior:1.63,Centro:1.13,Inferior:.64}[state.textHeight];
-    label.rotation.y={Esquerda:.10,Centro:.48,Direita:.86}[state.textSide];
+    label.rotation.y={Esquerda:-.28,Centro:.10,Direita:.48}[state.textSide];
     group.add(label);
   }
   return group;
