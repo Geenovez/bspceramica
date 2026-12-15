@@ -76,6 +76,22 @@ export function createCeramicMug(state, colors) {
     } else if(state.handle==='Orelha')group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,80,.12,16,false),glazed(state.outside,true))); 
     else {const material=glazed(state.outside,true);for(let i=0;i<3;i++){let pts=[];for(let j=0;j<=90;j++){let t=j/90,p=curve.getPoint(t),v=curve.getTangent(t),n=new THREE.Vector3(-v.y,v.x,0).normalize(),a=t*Math.PI*10+i*Math.PI*2/3,offset=.05*Math.min(1,t*10,(1-t)*10);p.addScaledVector(n,Math.cos(a)*offset);p.z+=Math.sin(a)*offset;pts.push(p)}group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),100,.065,12,false),material))}}
   }
-  if(state.text.trim()){const c=document.createElement('canvas');c.width=1024;c.height=256;const ctx=c.getContext('2d');ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 76px Georgia';ctx.fillStyle='rgba(52,44,31,.68)';ctx.fillText(state.text.trim(),512,128,850);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const label=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.3),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));label.position.set(0,1.25,1.055);group.add(label)}
+  if(state.text.trim()){
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
+    const ctx=canvas.getContext('2d');ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold 175px Georgia';
+    ctx.fillStyle='rgba(255,245,225,.32)';ctx.fillText(state.text.trim(),512,136,930);
+    ctx.fillStyle='rgba(61,46,34,.76)';ctx.fillText(state.text.trim(),512,128,930);
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    const width={Pequeno:.72,'Médio':1.02,Grande:1.30}[state.textSize];
+    const height={Pequeno:.20,'Médio':.27,Grande:.34}[state.textSize];
+    const angle=width/1.055;
+    const geometry=new THREE.CylinderGeometry(1.058,1.058,height,72,1,true,-angle/2,angle);
+    const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-1});
+    const label=new THREE.Mesh(geometry,material);
+    label.position.y={Superior:1.63,Centro:1.13,Inferior:.64}[state.textHeight];
+    label.rotation.y={Esquerda:.10,Centro:.48,Direita:.86}[state.textSide];
+    group.add(label);
+  }
   return group;
 }
