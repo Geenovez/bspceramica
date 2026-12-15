@@ -19,18 +19,19 @@ function surface(hex, clay = false, handle = false) {
 
 export function createCeramicMug(state, colors) {
   const group=new THREE.Group();
-  const glazed=(name,handle=false)=>new THREE.MeshPhysicalMaterial({map:surface(colors[name],false,handle),roughness:.28,clearcoat:.32,clearcoatRoughness:.24});
   const clay=()=>new THREE.MeshStandardMaterial({map:surface('#b39672',true),roughness:.92});
+  const glazed=(name,handle=false)=>name==='Sem esmalte'?clay():new THREE.MeshPhysicalMaterial({map:surface(colors[name],false,handle),roughness:.28,clearcoat:.32,clearcoatRoughness:.24});
   const outer=glazed(state.outside),inner=glazed(state.inside);
   const lathe=(points,material)=>{const curve=new THREE.SplineCurve(points.map(p=>new THREE.Vector2(...p)));group.add(new THREE.Mesh(new THREE.LatheGeometry(curve.getPoints(80),128),material))};
   // Profile derived from visual proportions, since real measurements were not supplied.
   lathe([[0,0],[.72,0],[.91,.02],[1,.08],[1.025,.18]],clay());
-  const end=state.coverage==='Até a metade'?1.08:.18;
+  const end=state.outside!=='Sem esmalte' && state.coverage==='Até a metade'?1.08:.18;
   if(end>0.18)lathe([[1.025,.18],[1.035,.32],[1.04,.65],[1.045,1.08]],clay());
   lathe([[1.045,end],[1.05,1.35],[1.045,1.75],[1.035,2.04],[1.025,2.1]],outer);
   lathe([[1.025,2.1],[1.015,2.12],[.985,2.125],[.955,2.115],[.94,2.09],[.94,1.9],[.94,1.1],[.91,.35],[.84,.24],[0,.23]],inner);
   if(state.handle!=='Sem alça'){
-    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(1.19,.35,0),new THREE.Vector3(1.42,.31,0),new THREE.Vector3(1.72,.49,0),new THREE.Vector3(1.79,.87,0),new THREE.Vector3(1.70,1.28,0),new THREE.Vector3(1.42,1.6,0),new THREE.Vector3(1.19,1.68,0)]);
+    const attachment=state.handle==='Bolas'?1.19:1.09;
+    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(attachment,.35,0),new THREE.Vector3(1.42,.31,0),new THREE.Vector3(1.72,.49,0),new THREE.Vector3(1.79,.87,0),new THREE.Vector3(1.70,1.28,0),new THREE.Vector3(1.42,1.6,0),new THREE.Vector3(attachment,1.68,0)]);
     if(state.handle==='Bolas'){
       const material=glazed(state.outside,true);
       const cord=new THREE.Mesh(new THREE.TubeGeometry(curve,80,.115,12,false),material);group.add(cord);
