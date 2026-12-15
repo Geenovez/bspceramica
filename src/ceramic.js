@@ -1,5 +1,42 @@
 import * as THREE from 'three';
 
+// Reference photographs describe fired samples: all colors remain visual approximations.
+const glazeRecipes = {
+  'Cetim':       {kind:'speckled', roughness:.72, specks:2400, dark:'#554b43', light:'#f3eee8', opacity:.42},
+  'Azul Mirtilo':{kind:'reactive', roughness:.29, specks:950,  dark:'#51453c', light:'#c4dce8', shade:'#365b7d', opacity:.30},
+  'Acqua':       {kind:'reactive', roughness:.27, specks:1150, dark:'#7e6d4d', light:'#e0eeec', shade:'#6e9da8', opacity:.24},
+  'Safira':      {kind:'reactive', roughness:.25, specks:500,  dark:'#263f62', light:'#8babd9', shade:'#1c3c74', opacity:.19},
+  'Quartzo Rosa':{kind:'reactive', roughness:.31, specks:1250, dark:'#76584f', light:'#f1dedb', shade:'#a77472', opacity:.25},
+  'Vermelho':    {kind:'smooth', roughness:.23, specks:120, dark:'#54282a', light:'#ef5660', shade:'#861427', opacity:.15},
+  'Açafrão':     {kind:'smooth', roughness:.28, specks:550, dark:'#75572f', light:'#e8c77d', shade:'#a2702d', opacity:.23},
+  'Azaléia':     {kind:'smooth', roughness:.24, specks:80, dark:'#332139', light:'#957296', shade:'#422744', opacity:.14},
+  'Damasco':     {kind:'smooth', roughness:.25, specks:110, dark:'#79501e', light:'#f2bc66', shade:'#b76b1a', opacity:.13},
+  'Fendi':       {kind:'speckled', roughness:.34, specks:1350, dark:'#80674d', light:'#f2dec2', shade:'#bda281', opacity:.22},
+  'Lilás':       {kind:'speckled', roughness:.34, specks:1250, dark:'#5f5165', light:'#cfc2d4', shade:'#7c6a83', opacity:.20},
+  'Musgo':       {kind:'smooth', roughness:.24, specks:140, dark:'#183d31', light:'#76a28c', shade:'#104234', opacity:.14},
+  'Piscina':     {kind:'smooth', roughness:.28, specks:350, dark:'#61816e', light:'#b2e0d8', shade:'#55988f', opacity:.17},
+  'Pitaia':      {kind:'reactive', roughness:.29, specks:1050, dark:'#89726c', light:'#f4e6e3', shade:'#ac929d', opacity:.21},
+  'Jade':        {kind:'reactive', roughness:.28, specks:1000, dark:'#887965', light:'#e4f0e9', shade:'#85aaa3', opacity:.21},
+  'Green Tea':   {kind:'reactive', roughness:.34, specks:3200, dark:'#70685a', light:'#e3dfca', shade:'#93937d', opacity:.40},
+  'Groselha':    {kind:'reactive', roughness:.27, specks:1650, dark:'#713f3b', light:'#e69b9a', shade:'#a54f50', opacity:.30},
+  'Olho de Tigre':{kind:'reactive',roughness:.30, specks:1950, dark:'#7a6b50', light:'#e8e1cf', shade:'#a99b7c', opacity:.30},
+};
+
+function glazeSurface(hex, recipe, handle) {
+  const size=1024, canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+  const ctx=canvas.getContext('2d');ctx.fillStyle=hex;ctx.fillRect(0,0,size,size);
+  let seed=21981;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  if(recipe.kind==='reactive'){
+    // Broad, softly blended variations evoke glaze flow without copying the sample's test strips.
+    for(let i=0;i<36;i++){const x=random()*size,y=random()*size,r=65+random()*170;for(const offset of [-size,0,size]){const g=ctx.createRadialGradient(x+offset,y,0,x+offset,y,r);g.addColorStop(0,`${i%2?recipe.light:recipe.shade}45`);g.addColorStop(1,`${i%2?recipe.light:recipe.shade}00`);ctx.fillStyle=g;ctx.fillRect(x+offset-r,y-r,r*2,r*2)}}
+  } else {
+    for(let i=0;i<16;i++){const x=random()*size,y=random()*size,r=60+random()*110;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`${recipe.light}18`);g.addColorStop(1,`${recipe.light}00`);ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
+  }
+  const count=handle?Math.round(recipe.specks*.34):recipe.specks;
+  for(let i=0;i<count;i++){let x=random()*size,y=random()*size,r=(handle?1.4:.35)+random()*(handle?4:1.7);ctx.globalAlpha=recipe.opacity*(.35+random()*.65);ctx.fillStyle=recipe.dark;ctx.beginPath();ctx.ellipse(x,y,r,r*(.6+random()),random()*Math.PI,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;texture.anisotropy=4;return texture;
+}
+
 // A deterministic interpretation of the photographed glaze, not a scan of the mug.
 function surface(hex, clay = false, handle = false, style = 'reactive') {
   const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 1024;
@@ -20,7 +57,7 @@ function surface(hex, clay = false, handle = false, style = 'reactive') {
 export function createCeramicMug(state, colors) {
   const group=new THREE.Group();
   const clay=()=>new THREE.MeshStandardMaterial({map:surface('#b39672',true),roughness:.92});
-  const glazed=(name,handle=false)=>name==='Sem esmalte'?clay():new THREE.MeshPhysicalMaterial({map:surface(colors[name],false,handle,name==='Vermelho'?'solid':'reactive'),roughness:name==='Cetim'?.72:.28,clearcoat:name==='Cetim'?.08:.32,clearcoatRoughness:.24});
+  const glazed=(name,handle=false)=>{if(name==='Sem esmalte')return clay();const recipe=glazeRecipes[name];return new THREE.MeshPhysicalMaterial({map:recipe?glazeSurface(colors[name],recipe,handle):surface(colors[name],false,handle),roughness:recipe?.roughness??.28,clearcoat:name==='Cetim'?.08:.32,clearcoatRoughness:.24})};
   const outer=glazed(state.outside),inner=glazed(state.inside);
   const lathe=(points,material)=>{const curve=new THREE.SplineCurve(points.map(p=>new THREE.Vector2(...p)));group.add(new THREE.Mesh(new THREE.LatheGeometry(curve.getPoints(80),128),material))};
   // Profile derived from visual proportions, since real measurements were not supplied.
