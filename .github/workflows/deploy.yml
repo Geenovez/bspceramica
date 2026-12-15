@@ -28,5 +28,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
+      - name: Aguardar disponibilização do arquivo
+        run: sleep 20
       - id: deployment
         uses: actions/deploy-pages@v4
