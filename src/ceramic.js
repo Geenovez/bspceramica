@@ -26,14 +26,41 @@ function glazeSurface(hex, recipe, handle) {
   const size=1024, canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
   const ctx=canvas.getContext('2d');ctx.fillStyle=hex;ctx.fillRect(0,0,size,size);
   let seed=21981;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  // Layer mottling at several scales so the glaze remains visible at normal viewing size.
+  // The palettes and mark densities are chosen from the catalog's fired samples.
+  const cloudCount=recipe.kind==='reactive'?110:recipe.kind==='speckled'?65:45;
+  for(let i=0;i<cloudCount;i++){
+    const x=random()*size,y=random()*size,rx=22+random()*105,ry=20+random()*90;
+    const color=i%2?recipe.light:(recipe.shade||recipe.dark);
+    const alpha=recipe.kind==='reactive'?(.12+random()*.22):(.035+random()*.075);
+    for(const offset of [-size,0,size]){
+      ctx.save();ctx.translate(x+offset,y);ctx.scale(rx,ry);
+      const gradient=ctx.createRadialGradient(0,0,0,0,0,1);
+      gradient.addColorStop(0,color);gradient.addColorStop(1,`${color}00`);
+      ctx.globalAlpha=alpha;ctx.fillStyle=gradient;ctx.fillRect(-1,-1,2,2);ctx.restore();
+    }
+  }
+  ctx.globalAlpha=1;
   if(recipe.kind==='reactive'){
     // Broad, softly blended variations evoke glaze flow without copying the sample's test strips.
     for(let i=0;i<36;i++){const x=random()*size,y=random()*size,r=65+random()*170;for(const offset of [-size,0,size]){const g=ctx.createRadialGradient(x+offset,y,0,x+offset,y,r);g.addColorStop(0,`${i%2?recipe.light:recipe.shade}45`);g.addColorStop(1,`${i%2?recipe.light:recipe.shade}00`);ctx.fillStyle=g;ctx.fillRect(x+offset-r,y-r,r*2,r*2)}}
   } else {
     for(let i=0;i<16;i++){const x=random()*size,y=random()*size,r=60+random()*110;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`${recipe.light}18`);g.addColorStop(1,`${recipe.light}00`);ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
   }
-  const count=handle?Math.round(recipe.specks*.34):recipe.specks;
-  for(let i=0;i<count;i++){let x=random()*size,y=random()*size,r=(handle?1.4:.35)+random()*(handle?4:1.7);ctx.globalAlpha=recipe.opacity*(.35+random()*.65);ctx.fillStyle=recipe.dark;ctx.beginPath();ctx.ellipse(x,y,r,r*(.6+random()),random()*Math.PI,0,Math.PI*2);ctx.fill()}
+  // Use clusters, scattered fine grains and a few larger irregular marks.
+  const count=handle?Math.round(recipe.specks*.45):recipe.specks;
+  for(let i=0;i<count;i++){
+    const x=random()*size,y=random()*size,large=random()<(recipe.kind==='reactive'?.10:.035);
+    const r=(handle?1.8:.55)+random()*(handle?(large?9:4):(large?5:2.3));
+    ctx.globalAlpha=recipe.opacity*(.4+random()*.6);ctx.fillStyle=recipe.dark;
+    ctx.beginPath();ctx.ellipse(x,y,r,r*(.5+random()*1.4),random()*Math.PI,0,Math.PI*2);ctx.fill();
+  }
+  if(recipe.kind==='reactive'){
+    for(let i=0;i<(handle?90:340);i++){
+      const x=random()*size,y=random()*size,rx=(handle?3:1.5)+random()*4,ry=rx*(2+random()*6);
+      ctx.globalAlpha=.12+random()*.28;ctx.fillStyle=i%3?recipe.shade:recipe.light;ctx.beginPath();ctx.ellipse(x,y,rx,ry,(random()-.5)*.25,0,Math.PI*2);ctx.fill();
+    }
+  }
   ctx.globalAlpha=1;const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;texture.anisotropy=4;return texture;
 }
 
