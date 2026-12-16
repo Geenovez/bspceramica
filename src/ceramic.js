@@ -74,14 +74,29 @@ export function createCeramicMug(state, colors) {
   lathe([[1.045,end],[1.05,1.35],[1.045,1.75],[1.035,2.04],[1.025,2.1]],outer);
   lathe([[1.025,2.1],[1.015,2.12],[.985,2.125],[.955,2.115],[.94,2.09],[.94,1.9],[.94,1.1],[.91,.35],[.84,.24],[0,.23]],inner);
   if(state.handle!=='Sem alça'){
+    // Match the body's horizontal glaze boundary, accounting for the mug's scale.
+    const halfGlazed=state.outside!=='Sem esmalte' && state.coverage==='Até a metade';
+    const boundary=1.08*[.68,.84,.92,1][state.product];
+    const handleGlaze=glazed(state.outside,true),handleClay=halfGlazed?clay():null;
+    if(halfGlazed){
+      handleGlaze.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,1,0),-boundary)];
+      handleClay.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,-1,0),boundary)];
+    }
+    const addHandle=(geometry,position,scale)=>{
+      for(const material of halfGlazed?[handleGlaze,handleClay]:[handleGlaze]){
+        const mesh=new THREE.Mesh(geometry,material);
+        if(position)mesh.position.copy(position);
+        if(scale)mesh.scale.copy(scale);
+        group.add(mesh);
+      }
+    };
     const attachment=state.handle==='Bolas'?1.19:1.035;
     const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(attachment,.38,0),new THREE.Vector3(1.42,.38,0),new THREE.Vector3(1.70,.56,0),new THREE.Vector3(1.80,1.04,0),new THREE.Vector3(1.70,1.52,0),new THREE.Vector3(1.42,1.70,0),new THREE.Vector3(attachment,1.70,0)]);
     if(state.handle==='Bolas'){
-      const material=glazed(state.outside,true);
-      const cord=new THREE.Mesh(new THREE.TubeGeometry(curve,80,.115,12,false),material);group.add(cord);
-      for(let i=0;i<12;i++){const p=curve.getPointAt(i/11);const bead=new THREE.Mesh(new THREE.SphereGeometry(.176+(i%3)*.004,32,24),material);bead.position.copy(p);bead.scale.set(1,.98,1);group.add(bead)}
-    } else if(state.handle==='Orelha')group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,80,.12,16,false),glazed(state.outside,true))); 
-    else {const material=glazed(state.outside,true);for(let i=0;i<3;i++){let pts=[];for(let j=0;j<=90;j++){let t=j/90,p=curve.getPoint(t),v=curve.getTangent(t),n=new THREE.Vector3(-v.y,v.x,0).normalize(),a=t*Math.PI*10+i*Math.PI*2/3,offset=.05*Math.min(1,t*10,(1-t)*10);p.addScaledVector(n,Math.cos(a)*offset);p.z+=Math.sin(a)*offset;pts.push(p)}group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),100,.065,12,false),material))}}
+      addHandle(new THREE.TubeGeometry(curve,80,.115,12,false));
+      for(let i=0;i<12;i++)addHandle(new THREE.SphereGeometry(.176+(i%3)*.004,32,24),curve.getPointAt(i/11),new THREE.Vector3(1,.98,1));
+    } else if(state.handle==='Orelha')addHandle(new THREE.TubeGeometry(curve,80,.12,16,false));
+    else {for(let i=0;i<3;i++){let pts=[];for(let j=0;j<=90;j++){let t=j/90,p=curve.getPoint(t),v=curve.getTangent(t),n=new THREE.Vector3(-v.y,v.x,0).normalize(),a=t*Math.PI*10+i*Math.PI*2/3,offset=.05*Math.min(1,t*10,(1-t)*10);p.addScaledVector(n,Math.cos(a)*offset);p.z+=Math.sin(a)*offset;pts.push(p)}addHandle(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),100,.065,12,false))}}
   }
   if(state.text.trim()){
     const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
