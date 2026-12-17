@@ -91,12 +91,28 @@ export function createCeramicMug(state, colors) {
       }
     };
     const attachment=state.handle==='Bolas'?1.19:1.035;
-    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(attachment,.38,0),new THREE.Vector3(1.42,.38,0),new THREE.Vector3(1.70,.56,0),new THREE.Vector3(1.80,1.04,0),new THREE.Vector3(1.70,1.52,0),new THREE.Vector3(1.42,1.70,0),new THREE.Vector3(attachment,1.70,0)]);
+    const wide=state.handle==='Fita' || state.handle==='Arco';
+    const curve=wide
+      ? new THREE.CatmullRomCurve3([[1.01,.34,0],[1.43,.34,0],[1.85,.42,0],[2.00,.78,0],[1.94,1.25,0],[1.64,1.65,0],[1.02,1.76,0]].map(p=>new THREE.Vector3(...p)))
+      : new THREE.CatmullRomCurve3([new THREE.Vector3(attachment,.38,0),new THREE.Vector3(1.42,.38,0),new THREE.Vector3(1.70,.56,0),new THREE.Vector3(1.80,1.04,0),new THREE.Vector3(1.70,1.52,0),new THREE.Vector3(1.42,1.70,0),new THREE.Vector3(attachment,1.70,0)]);
     if(state.handle==='Bolas'){
       addHandle(new THREE.TubeGeometry(curve,80,.115,12,false));
       for(let i=0;i<12;i++)addHandle(new THREE.SphereGeometry(.176+(i%3)*.004,32,24),curve.getPointAt(i/11),new THREE.Vector3(1,.98,1));
-    } else if(state.handle==='Orelha')addHandle(new THREE.TubeGeometry(curve,80,.12,16,false));
-    else {for(let i=0;i<3;i++){let pts=[];for(let j=0;j<=90;j++){let t=j/90,p=curve.getPoint(t),v=curve.getTangent(t),n=new THREE.Vector3(-v.y,v.x,0).normalize(),a=t*Math.PI*10+i*Math.PI*2/3,offset=.05*Math.min(1,t*10,(1-t)*10);p.addScaledVector(n,Math.cos(a)*offset);p.z+=Math.sin(a)*offset;pts.push(p)}addHandle(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),100,.065,12,false))}}
+    } else if(state.handle==='Orelha' || state.handle==='Arco')addHandle(new THREE.TubeGeometry(curve,100,state.handle==='Arco'?.14:.12,20,false));
+    else if(state.handle==='Fita'){
+      // A broad, gently rounded strap, swept along the loop in the photographed plane.
+      const vertices=[],uvs=[],indices=[],segments=100,sides=24;
+      for(let i=0;i<=segments;i++){
+        const t=i/segments,p=curve.getPoint(t),tangent=curve.getTangent(t),normal=new THREE.Vector3(-tangent.y,tangent.x,0).normalize();
+        for(let j=0;j<=sides;j++){
+          const a=j/sides*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+          const n=Math.sign(c)*Math.pow(Math.abs(c),.55)*.095,z=Math.sign(s)*Math.pow(Math.abs(s),.55)*.23;
+          vertices.push(p.x+normal.x*n,p.y+normal.y*n,z);uvs.push(t,j/sides);
+          if(i<segments && j<sides){const k=i*(sides+1)+j;indices.push(k,k+sides+1,k+1,k+1,k+sides+1,k+sides+2)}
+        }
+      }
+      const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();addHandle(geometry);
+    } else {for(let i=0;i<3;i++){let pts=[];for(let j=0;j<=90;j++){let t=j/90,p=curve.getPoint(t),v=curve.getTangent(t),n=new THREE.Vector3(-v.y,v.x,0).normalize(),a=t*Math.PI*10+i*Math.PI*2/3,offset=.05*Math.min(1,t*10,(1-t)*10);p.addScaledVector(n,Math.cos(a)*offset);p.z+=Math.sin(a)*offset;pts.push(p)}addHandle(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),100,.065,12,false))}}
   }
   if(state.text.trim()){
     const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
